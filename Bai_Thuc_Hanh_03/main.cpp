@@ -1,121 +1,675 @@
-BÀI TẬP THỰC HÀNH OOP
+#include <iostream>
+#include <string>
+#include <iomanip>
+#include <cstdlib>
+#include <ctime>
+#include <limits>
+#include <cctype>
 
-HỆ THỐNG QUẢN LÝ BÃI ĐỖ XE
+using namespace std;
 
-GIAI ĐOẠN 3
+class phuong_tien {
+private:
+    int ma_xe;
+    string loai_xe;
+    int gio_vao;
+    int tg_do;
+    double phi_do;
 
-Chủ đề: Quản lý Bộ nhớ Động (Dynamic Memory Allocation), Con trỏ Thô (Raw Pointers), Destructor, Quy tắc Ba (Rule of Three), và Tự động Mở rộng Sức chứa (Dynamic Resizing).
+public:
+    phuong_tien();
+    phuong_tien(int ma, string loai, int gio, int thoi_gian_do);
 
-1 MỤC TIÊU & YÊU CẦU KỸ THUẬT
+    int lay_ma_xe() const;
+    string lay_loai_xe() const;
+    int lay_gio_vao() const;
+    int lay_tg_do() const;
+    double lay_phi_do() const;
 
-• Mục tiêu: Nâng cấp hệ thống ở Giai đoạn 2 bằng cách thay thế toàn bộ mảng tĩnh bằng mảng cấp phát động thông qua con trỏ, cho phép bãi đỗ và hệ thống tự động co giãn sức chứa linh hoạt lúc runtime mà không bị giới hạn bởi kích thước cố định ban đầu.
+    void dat_ma_xe(int ma);
+    void dat_loai_xe(const string& loai);
+    void dat_gio_vao(int gio);
+    void dat_tg_do(int thoi_gian_do);
 
-• Hạn chế bắt buộc (Strict Constraints):
+    double tinh_phi() const;
+    void hien_thi() const;
+};
 
-    1. QUẢN LÝ BỘ NHỚ THỦ CÔNG:Bắt buộc sử dụng con trỏ thô (*), toán tử cấp phát động new và giải phóng bộ nhớ delete / delete[]. (Chưa dùng std::vector hay con trỏ thông minh std::unique_ptr, hai khái niệm này dành cho Giai đoạn 5).
-    2. QUY TẮC BA (RULE OF THREE): Tất cả các lớp quản lý bộ nhớ động (ParkingLot, SystemInterface) bắt buộc phải cài đặt 3 phương thức đặc biệt:
-    – Destructor (~Class()): Thu hồi toàn bộ vùng nhớ heap đã cấp phát khi đối tượng bị hủy.
-    – Copy Constructor (Class(const Class&)): Thực hiện Sao chép sâu (Deep Copy) khi khởi tạo đối tượng mới từ đối tượng cũ.
-    – CopyAssignmentOperator (operator=): ThựchiệnSao chép sâu (Deep Copy) khi gán hai đối tượng cho nhau.
-    3. AN TOÀN CON TRỎ: Mọi con trỏ chưa trỏ tới vùng nhớ hợp lệ phải được gán giá trị nullptr. Sau khi delete, lập tức gán lại về nullptr để tránh lỗi Dangling Pointer (con trỏ lơ lửng).
-    4. CHỐNG RÒ RỈ BỘ NHỚ (NO MEMORY LEAK): Khi chương trình kết thúc hoặc khi xóa bãi/xe, toàn bộ bộ nhớ cấp phát động phải được giải phóng hoàn toàn.
+phuong_tien::phuong_tien() {
+    ma_xe = 0;
+    loai_xe = "";
+    gio_vao = 0;
+    tg_do = 0;
+    phi_do = 0;
+}
 
-2 CẤU TRÚC VÀ THIẾT KẾ NÂNG CẤP CÁC LỚP (CLASS SPECIFICATIONS)
+phuong_tien::phuong_tien(int ma, string loai, int gio, int thoi_gian_do) {
+    ma_xe = ma;
+    loai_xe = loai;
+    gio_vao = gio;
+    tg_do = thoi_gian_do;
+    phi_do = tinh_phi();
+}
 
-2.1 Lớp 1: Vehicle (Tối ưu hóa truyền tham chiếu)
+int phuong_tien::lay_ma_xe() const { return ma_xe; }
+string phuong_tien::lay_loai_xe() const { return loai_xe; }
+int phuong_tien::lay_gio_vao() const { return gio_vao; }
+int phuong_tien::lay_tg_do() const { return tg_do; }
+double phuong_tien::lay_phi_do() const { return phi_do; }
 
-• Thuộc tính (private): vehicleID, vehicleType, entryTime, parkingDuration, parkingFee.
+void phuong_tien::dat_ma_xe(int ma) { ma_xe = ma; }
+void phuong_tien::dat_loai_xe(const string& loai) {
+    loai_xe = loai;
+    phi_do = tinh_phi();
+}
+void phuong_tien::dat_gio_vao(int gio) {
+    gio_vao = gio;
+    phi_do = tinh_phi();
+}
+void phuong_tien::dat_tg_do(int thoi_gian_do) {
+    tg_do = thoi_gian_do;
+    phi_do = tinh_phi();
+}
 
-• Phương thức (public): Getters/Setters, calculateFee(), display().
+double phuong_tien::tinh_phi() const {
+    double gia = 2.0;
+    if (loai_xe == "Car") gia = 6.0;
+    else if (loai_xe == "Motorcycle") gia = 4.0;
+    else if (loai_xe == "Bicycle") gia = 2.0;
 
-2.2 Lớp 2: ParkingLot (Quản lý mảng con trỏ xe cấp phát động)
+    bool cao_diem = (gio_vao >= 6 && gio_vao <= 9) || (gio_vao >= 15 && gio_vao <= 18);
+    double tong = 0;
 
-• Thuộc tính (private):
+    for (int gio = 0; gio < tg_do; gio++) {
+        if (gio < 2) {
+            tong += cao_diem ? (gia * 1.30) : (gia * 0.95);
+        } else {
+            tong += gia * 0.90;
+        }
+    }
+    return tong;
+}
 
-– int parkID: Mã định danh bãi đỗ.
+void phuong_tien::hien_thi() const {
+    cout << "  ID: " << ma_xe << " | " << loai_xe
+         << " | " << gio_vao << "h | " << tg_do << "h"
+         << " | Phi: $" << fixed << setprecision(2) << tinh_phi() << "\n";
+}
 
-– char size: Kích thước bãi (’S’, ’M’, ’L’).
+class bai_xe {
+private:
+    int ma_bai;
+    char kich_thuoc_bai;
+    int suc_chua;
+    int so_xe_hien_tai;
+    phuong_tien** ds_xe;
 
-– int capacity: Sức chứa tối đa hiện tại (Khởi tạo ban đầu: S = 1, M = 2, L = 3).
+    void resize(int suc_chua_moi);
 
-– int currentVehicleCount: Số xe hiện có trong bãi.
+public:
+    bai_xe();
+    bai_xe(int ma, char kich_thuoc);
 
-– Vehicle** vehicles: Mảng con trỏ động cấp phát trên Heap. Đây là con trỏ trỏ tới một mảng các con trỏ Vehicle* (hoặc Vehicle* vehicles cấp phát mảng đối tượng động).
+    ~bai_xe();
+    bai_xe(const bai_xe& khac);
+    bai_xe& operator=(const bai_xe& khac);
 
-• Phương thức (public):
+    int lay_ma_bai() const;
+    char lay_kich_thuoc() const;
+    int lay_so_xe() const;
+    int lay_suc_chua() const;
+    phuong_tien* lay_xe(int vi_tri) const;
 
-– Constructor: ParkingLot(int id, char s) 
+    bool da_day() const;
+    bool them_xe(const phuong_tien& xe);
+    bool xoa_xe(int ma_xe);
+    int tim_vi_tri_xe(int ma_xe) const;
+    bool chua_xe(int ma_xe) const;
+    void hien_thi_bai() const;
+    void hien_thi_theo_loai(const string& loai, int& dem, double& tong_phi) const;
+};
 
-— Cấp phát động mảng con trỏ: vehicles = new Vehicle*[capacity], khởi tạo tất cả các ô bằng nullptr.
+bai_xe::bai_xe() {
+    ma_bai = 0;
+    kich_thuoc_bai = 'S';
+    suc_chua = 1;
+    so_xe_hien_tai = 0;
+    ds_xe = new phuong_tien*[suc_chua];
+    for (int i = 0; i < suc_chua; i++) {
+        ds_xe[i] = nullptr;
+    }
+}
 
-– Destructor (~ParkingLot()): Tự động duyệt giải phóng từng đối tượng xe delete vehicles[i] và giải phóng mảng con trỏ delete[] vehicles.
+bai_xe::bai_xe(int ma, char kich_thuoc) {
+    ma_bai = ma;
+    kich_thuoc_bai = toupper(kich_thuoc);
+    if (kich_thuoc_bai == 'S') suc_chua = 1;
+    else if (kich_thuoc_bai == 'M') suc_chua = 2;
+    else {
+        kich_thuoc_bai = 'L';
+        suc_chua = 3;
+    }
 
-– Copy Constructor & Operator=: Cài đặt thuật toán sao chép sâu toàn bộ danh sách xe.
+    so_xe_hien_tai = 0;
+    ds_xe = new phuong_tien*[suc_chua];
+    for (int i = 0; i < suc_chua; i++) {
+        ds_xe[i] = nullptr;
+    }
+}
 
-– void resize(int newCapacity): Hàm nội bộ tự động cấp phát mảng con trỏ mới với newCapacity, sao chép các con trỏ cũ sang mảng mới, giải phóng mảng cũ delete[] và cập nhật lại capacity.
+bai_xe::~bai_xe() {
+    if (ds_xe != nullptr) {
+        for (int i = 0; i < so_xe_hien_tai; i++) {
+            if (ds_xe[i] != nullptr) {
+                delete ds_xe[i];
+                ds_xe[i] = nullptr;
+            }
+        }
+        delete[] ds_xe;
+        ds_xe = nullptr;
+    }
+}
 
-– bool addVehicle(const Vehicle& v): Thêm xe vào ô trống. Nếu bãi đã đầy (currentVehicleCount == capacity), tự động gọi resize(capacity * 2)trước khi thêm.
+bai_xe::bai_xe(const bai_xe& khac) {
+    ma_bai = khac.ma_bai;
+    kich_thuoc_bai = khac.kich_thuoc_bai;
+    suc_chua = khac.suc_chua;
+    so_xe_hien_tai = khac.so_xe_hien_tai;
 
-– bool removeVehicle(int vID): Tìm xe theo ID, gọi delete vehicles[i], dồn mảng con trỏ và gán vị trí cuối cùng về nullptr.
+    ds_xe = new phuong_tien*[suc_chua];
+    for (int i = 0; i < suc_chua; i++) {
+        if (i < so_xe_hien_tai && khac.ds_xe[i] != nullptr) {
+            ds_xe[i] = new phuong_tien(*(khac.ds_xe[i]));
+        } else {
+            ds_xe[i] = nullptr;
+        }
+    }
+}
 
-2.3 Lớp 3: SystemInterface (Quản lý danh sách bãi đỗ bằng Bộ nhớ Động)
+bai_xe& bai_xe::operator=(const bai_xe& khac) {
+    if (this == &khac) return *this;
 
-• Thuộc tính (private):
+    if (ds_xe != nullptr) {
+        for (int i = 0; i < so_xe_hien_tai; i++) {
+            delete ds_xe[i];
+            ds_xe[i] = nullptr;
+        }
+        delete[] ds_xe;
+        ds_xe = nullptr;
+    }
 
-– int lotCapacity: Sức chứa bãi đỗ tối đa hiện tại của hệ thống (Khởi tạo = 5).
+    ma_bai = khac.ma_bai;
+    kich_thuoc_bai = khac.kich_thuoc_bai;
+    suc_chua = khac.suc_chua;
+    so_xe_hien_tai = khac.so_xe_hien_tai;
 
-– int currentLotCount: Số lượng bãi đỗ hiện có trong hệ thống.
+    ds_xe = new phuong_tien*[suc_chua];
+    for (int i = 0; i < suc_chua; i++) {
+        if (i < so_xe_hien_tai && khac.ds_xe[i] != nullptr) {
+            ds_xe[i] = new phuong_tien(*(khac.ds_xe[i]));
+        } else {
+            ds_xe[i] = nullptr;
+        }
+    }
+    return *this;
+}
 
-– ParkingLot** parkingLots: Mảng con trỏ động chứa các bãi đỗ xe.
+void bai_xe::resize(int suc_chua_moi) {
+    phuong_tien** mang_moi = new phuong_tien*[suc_chua_moi];
+    for (int i = 0; i < suc_chua_moi; i++) {
+        if (i < so_xe_hien_tai) {
+            mang_moi[i] = ds_xe[i];
+        } else {
+            mang_moi[i] = nullptr;
+        }
+    }
+    delete[] ds_xe;
+    ds_xe = mang_moi;
+    suc_chua = suc_chua_moi;
+}
 
-• Phương thức (public):
+int bai_xe::lay_ma_bai() const { return ma_bai; }
+char bai_xe::lay_kich_thuoc() const { return kich_thuoc_bai; }
+int bai_xe::lay_so_xe() const { return so_xe_hien_tai; }
+int bai_xe::lay_suc_chua() const { return suc_chua; }
 
-– Constructor: Cấp phát động mảng bãi đỗ: parkingLots = new ParkingLot*[lotCapacity].
+phuong_tien* bai_xe::lay_xe(int vi_tri) const {
+    if (vi_tri >= 0 && vi_tri < so_xe_hien_tai) {
+        return ds_xe[vi_tri];
+    }
+    return nullptr;
+}
 
-– Destructor (~SystemInterface()): Giải phóng toàn bộ các bãi đỗ delete parkingLots[i] và thu hồi mảng delete[] parkingLots.
+bool bai_xe::da_day() const {
+    return so_xe_hien_tai >= suc_chua;
+}
 
-– void resizeSystem(int newCapacity): Mở rộng sức chứa bãi đỗ của hệ thống khi vượt quá lotCapacity.
+bool bai_xe::them_xe(const phuong_tien& xe) {
+    if (da_day()) {
+        resize(suc_chua * 2);
+        cout << "  [Thong bao] Bai " << ma_bai << " da day -> Tu dong mo rong suc chua len " << suc_chua << "!\n";
+    }
+    ds_xe[so_xe_hien_tai] = new phuong_tien(xe);
+    so_xe_hien_tai++;
+    return true;
+}
 
-– void runMenu(): Điều khiển menu tương tác và quản lý vòng đời ứng dụng.
+int bai_xe::tim_vi_tri_xe(int ma_xe) const {
+    for (int i = 0; i < so_xe_hien_tai; i++) {
+        if (ds_xe[i] != nullptr && ds_xe[i]->lay_ma_xe() == ma_xe) {
+            return i;
+        }
+    }
+    return -1;
+}
 
-3 THUẬT TOÁN BỘ NHỚ & TÍNH NĂNG NÂNG CẤP
+bool bai_xe::chua_xe(int ma_xe) const {
+    return tim_vi_tri_xe(ma_xe) != -1;
+}
 
-1. Thuật toán Tự động Mở rộng Sức chứa (Dynamic Resizing Algorithm):
+bool bai_xe::xoa_xe(int ma_xe) {
+    int vi_tri = tim_vi_tri_xe(ma_xe);
+    if (vi_tri == -1) return false;
 
-• Khi thêm một xe vào bãi đầy, hệ thống không báo lỗi đầy bãi nữa mà tự động nhân đôi capacity (capacity = capacity * 2), tạo mảng mới, chép dữ liệu cũ sang và tiếp tục nhận xe mới.
+    delete ds_xe[vi_tri];
+    ds_xe[vi_tri] = nullptr;
 
-2. Cơ chế Xóa dữ liệu An toàn (Safe Deletion):
+    for (int i = vi_tri; i < so_xe_hien_tai - 1; i++) {
+        ds_xe[i] = ds_xe[i + 1];
+    }
 
-• Khi xóa một xe khỏi bãi đỗ:
+    ds_xe[so_xe_hien_tai - 1] = nullptr;
+    so_xe_hien_tai--;
+    return true;
+}
 
-(a) Thu hồi bộ nhớ của đối tượng xe: delete vehicles[index];
+void bai_xe::hien_thi_bai() const {
+    cout << "\nParking Lot " << ma_bai
+         << " [" << kich_thuoc_bai << "] "
+         << so_xe_hien_tai << "/" << suc_chua
+         << " vehicles\n";
 
-(b) Dồn tất cả các con trỏ phía sau sang bên trái 1 vị trí.
+    if (so_xe_hien_tai == 0) {
+        cout << "  The parking lot is empty.\n";
+        return;
+    }
 
-(c) Gán ô con trỏ cuối cùng về nullptr: vehicles[currentVehicleCount- 1] = nullptr;
+    for (int i = 0; i < so_xe_hien_tai; i++) {
+        if (ds_xe[i] != nullptr) {
+            ds_xe[i]->hien_thi();
+        }
+    }
+}
 
-(d) Giảm currentVehicleCount đi 1.
+void bai_xe::hien_thi_theo_loai(const string& loai, int& dem, double& tong_phi) const {
+    for (int i = 0; i < so_xe_hien_tai; i++) {
+        if (ds_xe[i] != nullptr && ds_xe[i]->lay_loai_xe() == loai) {
+            if (dem == 0) {
+                cout << "  [Bai " << ma_bai << "]\n";
+            }
+            ds_xe[i]->hien_thi();
+            dem++;
+            tong_phi += ds_xe[i]->tinh_phi();
+        }
+    }
+}
 
-3. Kiểm tra Rò rỉ Bộ nhớ (Memory Leak Check):
+int nhap_so_nguyen(const string& thong_bao) {
+    int gia_tri;
+    while (true) {
+        cout << thong_bao;
+        cin >> gia_tri;
+        if (cin.fail()) {
+            cout << "Nhap sai! Vui long nhap so nguyen!\n";
+            cin.clear();
+            cin.ignore(numeric_limits<streamsize>::max(), '\n');
+        } else {
+            cin.ignore(numeric_limits<streamsize>::max(), '\n');
+            return gia_tri;
+        }
+    }
+}
 
-• Tất cả các khối lệnh new bắt buộc phải có khối lệnh delete tương ứng. Đảm bảo khi người dùng chọn Thoát chương trình (Option 9), Destructor của SystemInterface được kích hoạt để dọn dẹp sạch sẽ 100% bộ nhớ Heap.
+string nhap_chuoi(const string& thong_bao) {
+    string gia_tri;
+    cout << thong_bao;
+    cin >> gia_tri;
+    cin.ignore(numeric_limits<streamsize>::max(), '\n');
+    return gia_tri;
+}
 
-4 DANH SÁCH CHỨC NĂNG MENU(MAIN MENU)
+class SystemInterface {
+private:
+    int suc_chua_he_thong;
+    int so_bai_hien_tai;
+    bai_xe** ds_bai;
 
-1. Tạo Bãi đỗ xe mới: Nhập parkID và size. Tự động gọi resizeSystem() nếu danh sách bãi đỗ đã đầy.
+    void resizeSystem(int suc_chua_moi);
+    bool KiemTraMaBaiTonTai(int ma) const;
+    bool KiemTraMaXeTonTai(int ma) const;
+    int tim_vi_tri_bai(int ma) const;
 
-2. Thêm xe vào bãi đỗ: Nhập thông tin xe. Tự động mở rộng sức chứa của bãi đỗ nếu bãi đã đầy.
+public:
+    SystemInterface();
 
-3. Xóa một Bãi đỗ xe: Tìm bãi đỗ, gọi delete parkingLots[i], dồn mảng con trỏ bãi đỗ và cập nhật số lượng.
+    ~SystemInterface();
+    SystemInterface(const SystemInterface& khac);
+    SystemInterface& operator=(const SystemInterface& khac);
 
-4. Lấy xe ra khỏi bãi đỗ: Giải phóng bộ nhớ xe bằng delete, dồn mảng con trỏ xe trong bãi tương ứng.
+    void runMenu();
+};
 
-5. Hiển thị danh sách tất cả Bãi đỗ xe: Duyệt mảng con trỏ, bỏ qua các ô nullptr.
+SystemInterface::SystemInterface() {
+    suc_chua_he_thong = 5;
+    so_bai_hien_tai = 0;
+    ds_bai = new bai_xe*[suc_chua_he_thong];
+    for (int i = 0; i < suc_chua_he_thong; i++) {
+        ds_bai[i] = nullptr;
+    }
+    srand(static_cast<unsigned int>(time(0)));
+}
 
-6. Hiển thị danh sách xe theo bãi cụ thể: In thông tin chi tiết các xe đang được quản lý bởi con trỏ trong bãi.
+SystemInterface::~SystemInterface() {
+    if (ds_bai != nullptr) {
+        for (int i = 0; i < so_bai_hien_tai; i++) {
+            if (ds_bai[i] != nullptr) {
+                delete ds_bai[i];
+                ds_bai[i] = nullptr;
+            }
+        }
+        delete[] ds_bai;
+        ds_bai = nullptr;
+    }
+}
 
-7. Liệt kê xe theo loại phương tiện: Duyệt toàn bộ cây con trỏ trong hệ thống để lọc dữ liệu.
+SystemInterface::SystemInterface(const SystemInterface& khac) {
+    suc_chua_he_thong = khac.suc_chua_he_thong;
+    so_bai_hien_tai = khac.so_bai_hien_tai;
 
-8. Tóm tắt phí đỗ xe trung bình: Tính toán phí trung bình dựa trên danh sách xe động.
+    ds_bai = new bai_xe*[suc_chua_he_thong];
+    for (int i = 0; i < suc_chua_he_thong; i++) {
+        if (i < so_bai_hien_tai && khac.ds_bai[i] != nullptr) {
+            ds_bai[i] = new bai_xe(*(khac.ds_bai[i]));
+        } else {
+            ds_bai[i] = nullptr;
+        }
+    }
+}
 
-9. Thoát chương trình: Giải phóng toàn bộ bộ nhớ Heap và kết thúc ứng dụng.
+SystemInterface& SystemInterface::operator=(const SystemInterface& khac) {
+    if (this == &khac) return *this;
+
+    if (ds_bai != nullptr) {
+        for (int i = 0; i < so_bai_hien_tai; i++) {
+            delete ds_bai[i];
+            ds_bai[i] = nullptr;
+        }
+        delete[] ds_bai;
+        ds_bai = nullptr;
+    }
+
+    suc_chua_he_thong = khac.suc_chua_he_thong;
+    so_bai_hien_tai = khac.so_bai_hien_tai;
+
+    ds_bai = new bai_xe*[suc_chua_he_thong];
+    for (int i = 0; i < suc_chua_he_thong; i++) {
+        if (i < so_bai_hien_tai && khac.ds_bai[i] != nullptr) {
+            ds_bai[i] = new bai_xe(*(khac.ds_bai[i]));
+        } else {
+            ds_bai[i] = nullptr;
+        }
+    }
+    return *this;
+}
+
+void SystemInterface::resizeSystem(int suc_chua_moi) {
+    bai_xe** mang_moi = new bai_xe*[suc_chua_moi];
+    for (int i = 0; i < suc_chua_moi; i++) {
+        if (i < so_bai_hien_tai) {
+            mang_moi[i] = ds_bai[i];
+        } else {
+            mang_moi[i] = nullptr;
+        }
+    }
+    delete[] ds_bai;
+    ds_bai = mang_moi;
+    suc_chua_he_thong = suc_chua_moi;
+}
+
+int SystemInterface::tim_vi_tri_bai(int ma) const {
+    for (int i = 0; i < so_bai_hien_tai; ++i) {
+        if (ds_bai[i] != nullptr && ds_bai[i]->lay_ma_bai() == ma) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+bool SystemInterface::KiemTraMaBaiTonTai(int ma) const {
+    return tim_vi_tri_bai(ma) != -1;
+}
+
+bool SystemInterface::KiemTraMaXeTonTai(int ma) const {
+    for (int i = 0; i < so_bai_hien_tai; ++i) {
+        if (ds_bai[i] != nullptr && ds_bai[i]->chua_xe(ma)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+void SystemInterface::runMenu() {
+    int chon;
+    while (true) {
+        cout << "\n===== QUAN LY BAI DO XE (GIAI DOAN 3 - BO NHO DONG) =====\n";
+        cout << "1. Tao bai do xe moi\n";
+        cout << "2. Them xe vao bai do\n";
+        cout << "3. Xoa mot bai do xe\n";
+        cout << "4. Lay xe ra khoi bai do\n";
+        cout << "5. Hien thi danh sach tat ca bai do xe\n";
+        cout << "6. Hien thi danh sach xe theo bai cu the\n";
+        cout << "7. Liet ke xe theo loai phuong tien\n";
+        cout << "8. Tom tat phi do xe trung binh\n";
+        cout << "9. Thoat chuong trinh\n";
+        chon = nhap_so_nguyen("Chon chuc nang (1-9): ");
+
+        switch (chon) {
+            case 1: {
+                int ma = nhap_so_nguyen("Nhap ma bai: ");
+                if (KiemTraMaBaiTonTai(ma)) {
+                    cout << "Loi: Ma bai do da ton tai!\n";
+                    break;
+                }
+
+                char kt;
+                cout << "Nhap kich thuoc (S/M/L): ";
+                cin >> kt;
+                cin.ignore(numeric_limits<streamsize>::max(), '\n');
+                kt = toupper(kt);
+                if (kt != 'S' && kt != 'M' && kt != 'L') {
+                    cout << "Kich thuoc khong hop le! Mac dinh gan la 'S'.\n";
+                    kt = 'S';
+                }
+
+                if (so_bai_hien_tai >= suc_chua_he_thong) {
+                    resizeSystem(suc_chua_he_thong * 2);
+                    cout << "[Thong bao] He thong da day -> Tu dong mo rong suc chua len "
+                         << suc_chua_he_thong << " bai do!\n";
+                }
+
+                ds_bai[so_bai_hien_tai] = new bai_xe(ma, kt);
+                so_bai_hien_tai++;
+                cout << "Da tao bai " << ma << " [" << kt << "] thanh cong!\n";
+                break;
+            }
+
+            case 2: {
+                if (so_bai_hien_tai == 0) {
+                    cout << "Hien chua co bai do nao! Vui long tao bai do truoc.\n";
+                    break;
+                }
+
+                int ma_bai_chon = nhap_so_nguyen("Nhap ma bai muon gui xe: ");
+                int vt_bai = tim_vi_tri_bai(ma_bai_chon);
+                if (vt_bai == -1) {
+                    cout << "Loi: Khong tim thay bai do co ma " << ma_bai_chon << "!\n";
+                    break;
+                }
+
+                int ma_xe = nhap_so_nguyen("Nhap ma xe: ");
+                if (KiemTraMaXeTonTai(ma_xe)) {
+                    cout << "Loi: Ma xe da ton tai trong he thong!\n";
+                    break;
+                }
+
+                string loai = nhap_chuoi("Nhap loai xe (Car/Motorcycle/Bicycle): ");
+                if (loai != "Car" && loai != "Motorcycle" && loai != "Bicycle") {
+                    cout << "Loi: Loai xe phai la Car, Motorcycle hoac Bicycle!\n";
+                    break;
+                }
+
+                int gio = nhap_so_nguyen("Nhap gio vao (0-23): ");
+                if (gio < 0 || gio > 23) {
+                    cout << "Loi: Gio vao phai tu 0 den 23!\n";
+                    break;
+                }
+
+                int tg = nhap_so_nguyen("Nhap thoi gian do (1-23): ");
+                if (tg < 1 || tg > 23) {
+                    cout << "Loi: Thoi gian do phai tu 1 den 23 gio!\n";
+                    break;
+                }
+
+                phuong_tien v(ma_xe, loai, gio, tg);
+                if (ds_bai[vt_bai]->them_xe(v)) {
+                    cout << "Da them xe " << ma_xe << " vao bai " << ma_bai_chon
+                         << " | Phi du kien: $" << fixed << setprecision(2) << v.tinh_phi() << "\n";
+                }
+                break;
+            }
+
+            case 3: {
+                int ma = nhap_so_nguyen("Nhap ma bai can xoa: ");
+                int vt = tim_vi_tri_bai(ma);
+                if (vt == -1) {
+                    cout << "Khong tim thay bai " << ma << "\n";
+                    break;
+                }
+
+                delete ds_bai[vt];
+                ds_bai[vt] = nullptr;
+
+                for (int i = vt; i < so_bai_hien_tai - 1; ++i) {
+                    ds_bai[i] = ds_bai[i + 1];
+                }
+                ds_bai[so_bai_hien_tai - 1] = nullptr;
+                so_bai_hien_tai--;
+
+                cout << "Da xoa bai " << ma << " va giai phong bo nho thanh cong!\n";
+                break;
+            }
+
+            case 4: {
+                int ma = nhap_so_nguyen("Nhap ma xe can lay ra: ");
+                bool ok = false;
+                for (int i = 0; i < so_bai_hien_tai; ++i) {
+                    if (ds_bai[i] != nullptr && ds_bai[i]->xoa_xe(ma)) {
+                        cout << "Da lay xe " << ma << " ra khoi bai " << ds_bai[i]->lay_ma_bai()
+                             << " va giai phong bo nho!\n";
+                        ok = true;
+                        break;
+                    }
+                }
+                if (!ok) cout << "Khong tim thay xe co ma " << ma << "!\n";
+                break;
+            }
+
+            case 5: {
+                if (so_bai_hien_tai == 0) {
+                    cout << "Hien chua co bai do xe nao!\n";
+                    break;
+                }
+                for (int i = 0; i < so_bai_hien_tai; ++i) {
+                    if (ds_bai[i] != nullptr) {
+                        ds_bai[i]->hien_thi_bai();
+                    }
+                }
+                break;
+            }
+
+            case 6: {
+                int ma = nhap_so_nguyen("Nhap ma bai can xem: ");
+                int vt = tim_vi_tri_bai(ma);
+                if (vt == -1) {
+                    cout << "Khong tim thay bai " << ma << "\n";
+                } else {
+                    ds_bai[vt]->hien_thi_bai();
+                }
+                break;
+            }
+
+            case 7: {
+                string loai = nhap_chuoi("Nhap loai xe (Car/Motorcycle/Bicycle): ");
+                int tong_tim_thay = 0;
+                double tong_phi_loai = 0;
+
+                cout << "\n--- DANH SACH XE LOAI: " << loai << " ---\n";
+                for (int i = 0; i < so_bai_hien_tai; ++i) {
+                    if (ds_bai[i] != nullptr) {
+                        int dem_bai = 0;
+                        double phi_bai = 0;
+                        ds_bai[i]->hien_thi_theo_loai(loai, dem_bai, phi_bai);
+                        tong_tim_thay += dem_bai;
+                        tong_phi_loai += phi_bai;
+                    }
+                }
+                if (tong_tim_thay == 0) {
+                    cout << "Khong tim thay xe loai " << loai << " trong he thong.\n";
+                }
+                break;
+            }
+
+            case 8: {
+                string loai_arr[3] = {"Car", "Motorcycle", "Bicycle"};
+                cout << "\n--- BAO CAO PHI DO XE TRUNG BINH ---\n";
+                for (int t = 0; t < 3; ++t) {
+                    int tong_dem = 0;
+                    double tong_tien = 0;
+                    for (int i = 0; i < so_bai_hien_tai; ++i) {
+                        if (ds_bai[i] != nullptr) {
+                            for (int j = 0; j < ds_bai[i]->lay_so_xe(); ++j) {
+                                phuong_tien* xe = ds_bai[i]->lay_xe(j);
+                                if (xe != nullptr && xe->lay_loai_xe() == loai_arr[t]) {
+                                    tong_dem++;
+                                    tong_tien += xe->tinh_phi();
+                                }
+                            }
+                        }
+                    }
+                    cout << loai_arr[t] << ": ";
+                    if (tong_dem == 0) {
+                        cout << "Khong co xe\n";
+                    } else {
+                        cout << tong_dem << " xe | Phi TB: $"
+                             << fixed << setprecision(2) << (tong_tien / tong_dem) << "\n";
+                    }
+                }
+                break;
+            }
+
+            case 9:
+                cout << "Dang giai phong bo nho va thoat chuong trinh...\n";
+                return;
+
+            default:
+                cout << "Lua chon khong hop le! Vui long chon tu 1 den 9.\n";
+                break;
+        }
+    }
+}
+
+int main() {
+    SystemInterface he_thong;
+    he_thong.runMenu();
+    return 0;
+}
